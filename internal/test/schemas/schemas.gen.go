@@ -5,7 +5,7 @@ package schemas
 
 import (
 	"bytes"
-	"compress/gzip"
+	"compress/flate"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -17,7 +17,7 @@ import (
 	"path"
 	"strings"
 
-	"gopkg.in/yaml.v2"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/labstack/echo/v4"
@@ -128,7 +128,7 @@ type Issue185JSONRequestBody = NullableProperties
 // Issue9JSONRequestBody defines body for Issue9 for application/json ContentType.
 type Issue9JSONRequestBody = Issue9JSONBody
 
-// RequestEditorFn  is the function signature for the RequestEditor callback function
+// RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
 // Doer performs HTTP requests.
@@ -201,41 +201,78 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
-	// EnsureEverythingIsReferenced request
+
+	// EnsureEverythingIsReferenced performs a GET /ensure-everything-is-referenced (the `EnsureEverythingIsReferenced` operationId) request.
+	//
+	// This endpoint exists so that components can be created in this
+	// spec and not be pruned
 	EnsureEverythingIsReferenced(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue1051 request
+	// Issue1051 performs a GET /issues/1051 (the `Issue1051` operationId) request.
+	//
+	// Multiple media types contain JSON.
 	Issue1051(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue127 request
+	// Issue127 performs a GET /issues/127 (the `Issue127` operationId) request.
+	//
+	// Make sure unsupported context types don't preempt supported types.
 	Issue127(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue185WithBody request with any body
+	// Issue185WithBody performs a GET /issues/185 (the `Issue185` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Type generation when optional/required properties are nullable.
 	Issue185WithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// Issue185 performs a GET /issues/185 (the `Issue185` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Type generation when optional/required properties are nullable.
 	Issue185(ctx context.Context, body Issue185JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue209 request
+	// Issue209 performs a GET /issues/209/${str} (the `Issue209` operationId) request.
+	//
+	// Checks if parameters are declared properly.
 	Issue209(ctx context.Context, str StringInPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue30 request
+	// Issue30 performs a GET /issues/30/{fallthrough} (the `Issue30` operationId) request.
 	Issue30(ctx context.Context, pFallthrough string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetIssues375 request
+	// GetIssues375 performs a GET /issues/375 (the `GetIssues375` operationId) request.
+	//
+	// Enum declaration was generated twice if the enum was in an object
+	// which was inside of an array.
 	GetIssues375(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue41 request
+	// Issue41 performs a GET /issues/41/{1param} (the `Issue41` operationId) request.
+	//
+	// Parameter name starting with number.
 	Issue41(ctx context.Context, n1param N5StartsWithNumber, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue9WithBody request with any body
+	// Issue9WithBody performs a GET /issues/9 (the `Issue9` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Client params type incorrectly included for request with body and
+	// parameters.
 	Issue9WithBody(ctx context.Context, params *Issue9Params, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// Issue9 performs a GET /issues/9 (the `Issue9` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Client params type incorrectly included for request with body and
+	// parameters.
 	Issue9(ctx context.Context, params *Issue9Params, body Issue9JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// Issue975 request
+	// Issue975 performs a GET /issues/975 (the `Issue975` operationId) request.
+	//
+	// Deprecated fields should get a proper comment.
 	Issue975(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
+// EnsureEverythingIsReferenced performs a GET /ensure-everything-is-referenced (the `EnsureEverythingIsReferenced` operationId) request.
+//
+// This endpoint exists so that components can be created in this
+// spec and not be pruned
 func (c *Client) EnsureEverythingIsReferenced(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnsureEverythingIsReferencedRequest(c.Server)
 	if err != nil {
@@ -248,6 +285,9 @@ func (c *Client) EnsureEverythingIsReferenced(ctx context.Context, reqEditors ..
 	return c.Client.Do(req)
 }
 
+// Issue1051 performs a GET /issues/1051 (the `Issue1051` operationId) request.
+//
+// Multiple media types contain JSON.
 func (c *Client) Issue1051(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue1051Request(c.Server)
 	if err != nil {
@@ -260,6 +300,9 @@ func (c *Client) Issue1051(ctx context.Context, reqEditors ...RequestEditorFn) (
 	return c.Client.Do(req)
 }
 
+// Issue127 performs a GET /issues/127 (the `Issue127` operationId) request.
+//
+// Make sure unsupported context types don't preempt supported types.
 func (c *Client) Issue127(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue127Request(c.Server)
 	if err != nil {
@@ -272,6 +315,10 @@ func (c *Client) Issue127(ctx context.Context, reqEditors ...RequestEditorFn) (*
 	return c.Client.Do(req)
 }
 
+// Issue185WithBody performs a GET /issues/185 (the `Issue185` operationId) request,
+// with any type of body and a specified content type.
+//
+// Type generation when optional/required properties are nullable.
 func (c *Client) Issue185WithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue185RequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -284,6 +331,10 @@ func (c *Client) Issue185WithBody(ctx context.Context, contentType string, body 
 	return c.Client.Do(req)
 }
 
+// Issue185 performs a GET /issues/185 (the `Issue185` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Type generation when optional/required properties are nullable.
 func (c *Client) Issue185(ctx context.Context, body Issue185JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue185Request(c.Server, body)
 	if err != nil {
@@ -296,6 +347,9 @@ func (c *Client) Issue185(ctx context.Context, body Issue185JSONRequestBody, req
 	return c.Client.Do(req)
 }
 
+// Issue209 performs a GET /issues/209/${str} (the `Issue209` operationId) request.
+//
+// Checks if parameters are declared properly.
 func (c *Client) Issue209(ctx context.Context, str StringInPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue209Request(c.Server, str)
 	if err != nil {
@@ -308,6 +362,7 @@ func (c *Client) Issue209(ctx context.Context, str StringInPath, reqEditors ...R
 	return c.Client.Do(req)
 }
 
+// Issue30 performs a GET /issues/30/{fallthrough} (the `Issue30` operationId) request.
 func (c *Client) Issue30(ctx context.Context, pFallthrough string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue30Request(c.Server, pFallthrough)
 	if err != nil {
@@ -320,6 +375,10 @@ func (c *Client) Issue30(ctx context.Context, pFallthrough string, reqEditors ..
 	return c.Client.Do(req)
 }
 
+// GetIssues375 performs a GET /issues/375 (the `GetIssues375` operationId) request.
+//
+// Enum declaration was generated twice if the enum was in an object
+// which was inside of an array.
 func (c *Client) GetIssues375(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetIssues375Request(c.Server)
 	if err != nil {
@@ -332,6 +391,9 @@ func (c *Client) GetIssues375(ctx context.Context, reqEditors ...RequestEditorFn
 	return c.Client.Do(req)
 }
 
+// Issue41 performs a GET /issues/41/{1param} (the `Issue41` operationId) request.
+//
+// Parameter name starting with number.
 func (c *Client) Issue41(ctx context.Context, n1param N5StartsWithNumber, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue41Request(c.Server, n1param)
 	if err != nil {
@@ -344,6 +406,11 @@ func (c *Client) Issue41(ctx context.Context, n1param N5StartsWithNumber, reqEdi
 	return c.Client.Do(req)
 }
 
+// Issue9WithBody performs a GET /issues/9 (the `Issue9` operationId) request,
+// with any type of body and a specified content type.
+//
+// Client params type incorrectly included for request with body and
+// parameters.
 func (c *Client) Issue9WithBody(ctx context.Context, params *Issue9Params, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue9RequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -356,6 +423,11 @@ func (c *Client) Issue9WithBody(ctx context.Context, params *Issue9Params, conte
 	return c.Client.Do(req)
 }
 
+// Issue9 performs a GET /issues/9 (the `Issue9` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Client params type incorrectly included for request with body and
+// parameters.
 func (c *Client) Issue9(ctx context.Context, params *Issue9Params, body Issue9JSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue9Request(c.Server, params, body)
 	if err != nil {
@@ -368,6 +440,9 @@ func (c *Client) Issue9(ctx context.Context, params *Issue9Params, body Issue9JS
 	return c.Client.Do(req)
 }
 
+// Issue975 performs a GET /issues/975 (the `Issue975` operationId) request.
+//
+// Deprecated fields should get a proper comment.
 func (c *Client) Issue975(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssue975Request(c.Server)
 	if err != nil {
@@ -380,7 +455,7 @@ func (c *Client) Issue975(ctx context.Context, reqEditors ...RequestEditorFn) (*
 	return c.Client.Do(req)
 }
 
-// NewEnsureEverythingIsReferencedRequest generates requests for EnsureEverythingIsReferenced
+// NewEnsureEverythingIsReferencedRequest constructs an http.Request for the EnsureEverythingIsReferenced method
 func NewEnsureEverythingIsReferencedRequest(server string) (*http.Request, error) {
 	var err error
 
@@ -407,7 +482,7 @@ func NewEnsureEverythingIsReferencedRequest(server string) (*http.Request, error
 	return req, nil
 }
 
-// NewIssue1051Request generates requests for Issue1051
+// NewIssue1051Request constructs an http.Request for the Issue1051 method
 func NewIssue1051Request(server string) (*http.Request, error) {
 	var err error
 
@@ -434,7 +509,7 @@ func NewIssue1051Request(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewIssue127Request generates requests for Issue127
+// NewIssue127Request constructs an http.Request for the Issue127 method
 func NewIssue127Request(server string) (*http.Request, error) {
 	var err error
 
@@ -472,7 +547,7 @@ func NewIssue185Request(server string, body Issue185JSONRequestBody) (*http.Requ
 	return NewIssue185RequestWithBody(server, "application/json", bodyReader)
 }
 
-// NewIssue185RequestWithBody generates requests for Issue185 with any type of body
+// NewIssue185RequestWithBody constructs an http.Request for the Issue185 method, with any body, and a specified content type
 func NewIssue185RequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
@@ -501,7 +576,7 @@ func NewIssue185RequestWithBody(server string, contentType string, body io.Reade
 	return req, nil
 }
 
-// NewIssue209Request generates requests for Issue209
+// NewIssue209Request constructs an http.Request for the Issue209 method
 func NewIssue209Request(server string, str StringInPath) (*http.Request, error) {
 	var err error
 
@@ -535,7 +610,7 @@ func NewIssue209Request(server string, str StringInPath) (*http.Request, error) 
 	return req, nil
 }
 
-// NewIssue30Request generates requests for Issue30
+// NewIssue30Request constructs an http.Request for the Issue30 method
 func NewIssue30Request(server string, pFallthrough string) (*http.Request, error) {
 	var err error
 
@@ -569,7 +644,7 @@ func NewIssue30Request(server string, pFallthrough string) (*http.Request, error
 	return req, nil
 }
 
-// NewGetIssues375Request generates requests for GetIssues375
+// NewGetIssues375Request constructs an http.Request for the GetIssues375 method
 func NewGetIssues375Request(server string) (*http.Request, error) {
 	var err error
 
@@ -596,7 +671,7 @@ func NewGetIssues375Request(server string) (*http.Request, error) {
 	return req, nil
 }
 
-// NewIssue41Request generates requests for Issue41
+// NewIssue41Request constructs an http.Request for the Issue41 method
 func NewIssue41Request(server string, n1param N5StartsWithNumber) (*http.Request, error) {
 	var err error
 
@@ -641,7 +716,7 @@ func NewIssue9Request(server string, params *Issue9Params, body Issue9JSONReques
 	return NewIssue9RequestWithBody(server, params, "application/json", bodyReader)
 }
 
-// NewIssue9RequestWithBody generates requests for Issue9 with any type of body
+// NewIssue9RequestWithBody constructs an http.Request for the Issue9 method, with any body, and a specified content type
 func NewIssue9RequestWithBody(server string, params *Issue9Params, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
@@ -693,7 +768,7 @@ func NewIssue9RequestWithBody(server string, params *Issue9Params, contentType s
 	return req, nil
 }
 
-// NewIssue975Request generates requests for Issue975
+// NewIssue975Request constructs an http.Request for the Issue975 method
 func NewIssue975Request(server string) (*http.Request, error) {
 	var err error
 
@@ -763,45 +838,99 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
-	// EnsureEverythingIsReferencedWithResponse request
+
+	// EnsureEverythingIsReferencedWithResponse performs a GET /ensure-everything-is-referenced (the `EnsureEverythingIsReferenced` operationId) request.
+	//
+	// This endpoint exists so that components can be created in this
+	// spec and not be pruned
+	//
+	// Returns a wrapper object for the known response body format(s).
 	EnsureEverythingIsReferencedWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EnsureEverythingIsReferencedResponse, error)
 
-	// Issue1051WithResponse request
+	// Issue1051WithResponse performs a GET /issues/1051 (the `Issue1051` operationId) request.
+	//
+	// Multiple media types contain JSON.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue1051WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Issue1051Response, error)
 
-	// Issue127WithResponse request
+	// Issue127WithResponse performs a GET /issues/127 (the `Issue127` operationId) request.
+	//
+	// Make sure unsupported context types don't preempt supported types.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue127WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Issue127Response, error)
 
-	// Issue185WithBodyWithResponse request with any body
+	// Issue185WithBodyWithResponse performs a GET /issues/185 (the `Issue185` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Type generation when optional/required properties are nullable.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue185WithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*Issue185Response, error)
 
+	// Issue185WithResponse performs a GET /issues/185 (the `Issue185` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Type generation when optional/required properties are nullable.
 	Issue185WithResponse(ctx context.Context, body Issue185JSONRequestBody, reqEditors ...RequestEditorFn) (*Issue185Response, error)
 
-	// Issue209WithResponse request
+	// Issue209WithResponse performs a GET /issues/209/${str} (the `Issue209` operationId) request.
+	//
+	// Checks if parameters are declared properly.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue209WithResponse(ctx context.Context, str StringInPath, reqEditors ...RequestEditorFn) (*Issue209Response, error)
 
-	// Issue30WithResponse request
+	// Issue30WithResponse performs a GET /issues/30/{fallthrough} (the `Issue30` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue30WithResponse(ctx context.Context, pFallthrough string, reqEditors ...RequestEditorFn) (*Issue30Response, error)
 
-	// GetIssues375WithResponse request
+	// GetIssues375WithResponse performs a GET /issues/375 (the `GetIssues375` operationId) request.
+	//
+	// Enum declaration was generated twice if the enum was in an object
+	// which was inside of an array.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	GetIssues375WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetIssues375Response, error)
 
-	// Issue41WithResponse request
+	// Issue41WithResponse performs a GET /issues/41/{1param} (the `Issue41` operationId) request.
+	//
+	// Parameter name starting with number.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue41WithResponse(ctx context.Context, n1param N5StartsWithNumber, reqEditors ...RequestEditorFn) (*Issue41Response, error)
 
-	// Issue9WithBodyWithResponse request with any body
+	// Issue9WithBodyWithResponse performs a GET /issues/9 (the `Issue9` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Client params type incorrectly included for request with body and
+	// parameters.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue9WithBodyWithResponse(ctx context.Context, params *Issue9Params, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*Issue9Response, error)
 
+	// Issue9WithResponse performs a GET /issues/9 (the `Issue9` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Client params type incorrectly included for request with body and
+	// parameters.
 	Issue9WithResponse(ctx context.Context, params *Issue9Params, body Issue9JSONRequestBody, reqEditors ...RequestEditorFn) (*Issue9Response, error)
 
-	// Issue975WithResponse request
+	// Issue975WithResponse performs a GET /issues/975 (the `Issue975` operationId) request.
+	//
+	// Deprecated fields should get a proper comment.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	Issue975WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Issue975Response, error)
 }
 
 type EnsureEverythingIsReferencedResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *struct {
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
 		AnyType1 *AnyType1 `json:"anyType1,omitempty"`
 
 		// AnyType2 AnyType2 represents any type.
@@ -810,6 +939,24 @@ type EnsureEverythingIsReferencedResponse struct {
 		AnyType2         *AnyType2         `json:"anyType2,omitempty"`
 		CustomStringType *CustomStringType `foo:"bar" json:"customStringType,omitempty"`
 	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EnsureEverythingIsReferencedResponse) GetJSON200() *struct {
+	AnyType1 *AnyType1 `json:"anyType1,omitempty"`
+
+	// AnyType2 AnyType2 represents any type.
+	//
+	// This should be an interface{}
+	AnyType2         *AnyType2         `json:"anyType2,omitempty"`
+	CustomStringType *CustomStringType `foo:"bar" json:"customStringType,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r EnsureEverythingIsReferencedResponse) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -828,11 +975,36 @@ func (r EnsureEverythingIsReferencedResponse) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EnsureEverythingIsReferencedResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue1051Response struct {
-	Body                             []byte
-	HTTPResponse                     *http.Response
-	JSON200                          *map[string]interface{}
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *map[string]interface{}
+	// ApplicationvndSomethingV1JSON200 the response for an HTTP 200 `application/vnd.something.v1+json` response
 	ApplicationvndSomethingV1JSON200 *map[string]interface{}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r Issue1051Response) GetJSON200() *map[string]interface{} {
+	return r.JSON200
+}
+
+// GetApplicationvndSomethingV1JSON200 returns the response for an HTTP 200 `application/vnd.something.v1+json` response
+func (r Issue1051Response) GetApplicationvndSomethingV1JSON200() *map[string]interface{} {
+	return r.ApplicationvndSomethingV1JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue1051Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -851,13 +1023,50 @@ func (r Issue1051Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue1051Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue127Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *GenericObject
-	XML200       *GenericObject
-	YAML200      *GenericObject
-	JSONDefault  *GenericObject
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *GenericObject
+	// XML200 the response for an HTTP 200 `application/xml` response
+	XML200 *GenericObject
+	// YAML200 the response for an HTTP 200 `text/yaml` response
+	YAML200 *GenericObject
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *GenericObject
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r Issue127Response) GetJSON200() *GenericObject {
+	return r.JSON200
+}
+
+// GetXML200 returns the response for an HTTP 200 `application/xml` response
+func (r Issue127Response) GetXML200() *GenericObject {
+	return r.XML200
+}
+
+// GetYAML200 returns the response for an HTTP 200 `text/yaml` response
+func (r Issue127Response) GetYAML200() *GenericObject {
+	return r.YAML200
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r Issue127Response) GetJSONDefault() *GenericObject {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue127Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -876,9 +1085,22 @@ func (r Issue127Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue127Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue185Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue185Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -897,9 +1119,22 @@ func (r Issue185Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue185Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue209Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue209Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -918,9 +1153,22 @@ func (r Issue209Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue209Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue30Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue30Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -939,10 +1187,29 @@ func (r Issue30Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue30Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetIssues375Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *EnumInObjInArray
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EnumInObjInArray
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetIssues375Response) GetJSON200() *EnumInObjInArray {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetIssues375Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -961,9 +1228,22 @@ func (r GetIssues375Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetIssues375Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue41Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue41Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -982,9 +1262,22 @@ func (r Issue41Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue41Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue9Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue9Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -1003,10 +1296,29 @@ func (r Issue9Response) StatusCode() int {
 	return 0
 }
 
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue9Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type Issue975Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *DeprecatedProperty
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DeprecatedProperty
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r Issue975Response) GetJSON200() *DeprecatedProperty {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r Issue975Response) GetBody() []byte {
+	return r.Body
 }
 
 // Status returns HTTPResponse.Status
@@ -1025,7 +1337,20 @@ func (r Issue975Response) StatusCode() int {
 	return 0
 }
 
-// EnsureEverythingIsReferencedWithResponse request returning *EnsureEverythingIsReferencedResponse
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r Issue975Response) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// EnsureEverythingIsReferencedWithResponse performs a GET /ensure-everything-is-referenced (the `EnsureEverythingIsReferenced` operationId) request.
+//
+// This endpoint exists so that components can be created in this
+// spec and not be pruned
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) EnsureEverythingIsReferencedWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EnsureEverythingIsReferencedResponse, error) {
 	rsp, err := c.EnsureEverythingIsReferenced(ctx, reqEditors...)
 	if err != nil {
@@ -1034,7 +1359,11 @@ func (c *ClientWithResponses) EnsureEverythingIsReferencedWithResponse(ctx conte
 	return ParseEnsureEverythingIsReferencedResponse(rsp)
 }
 
-// Issue1051WithResponse request returning *Issue1051Response
+// Issue1051WithResponse performs a GET /issues/1051 (the `Issue1051` operationId) request.
+//
+// Multiple media types contain JSON.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue1051WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Issue1051Response, error) {
 	rsp, err := c.Issue1051(ctx, reqEditors...)
 	if err != nil {
@@ -1043,7 +1372,11 @@ func (c *ClientWithResponses) Issue1051WithResponse(ctx context.Context, reqEdit
 	return ParseIssue1051Response(rsp)
 }
 
-// Issue127WithResponse request returning *Issue127Response
+// Issue127WithResponse performs a GET /issues/127 (the `Issue127` operationId) request.
+//
+// Make sure unsupported context types don't preempt supported types.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue127WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Issue127Response, error) {
 	rsp, err := c.Issue127(ctx, reqEditors...)
 	if err != nil {
@@ -1052,7 +1385,12 @@ func (c *ClientWithResponses) Issue127WithResponse(ctx context.Context, reqEdito
 	return ParseIssue127Response(rsp)
 }
 
-// Issue185WithBodyWithResponse request with arbitrary body returning *Issue185Response
+// Issue185WithBodyWithResponse performs a GET /issues/185 (the `Issue185` operationId) request,
+// with any type of body and a specified content type.
+//
+// Type generation when optional/required properties are nullable.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue185WithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*Issue185Response, error) {
 	rsp, err := c.Issue185WithBody(ctx, contentType, body, reqEditors...)
 	if err != nil {
@@ -1061,6 +1399,10 @@ func (c *ClientWithResponses) Issue185WithBodyWithResponse(ctx context.Context, 
 	return ParseIssue185Response(rsp)
 }
 
+// Issue185WithResponse performs a GET /issues/185 (the `Issue185` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Type generation when optional/required properties are nullable.
 func (c *ClientWithResponses) Issue185WithResponse(ctx context.Context, body Issue185JSONRequestBody, reqEditors ...RequestEditorFn) (*Issue185Response, error) {
 	rsp, err := c.Issue185(ctx, body, reqEditors...)
 	if err != nil {
@@ -1069,7 +1411,11 @@ func (c *ClientWithResponses) Issue185WithResponse(ctx context.Context, body Iss
 	return ParseIssue185Response(rsp)
 }
 
-// Issue209WithResponse request returning *Issue209Response
+// Issue209WithResponse performs a GET /issues/209/${str} (the `Issue209` operationId) request.
+//
+// Checks if parameters are declared properly.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue209WithResponse(ctx context.Context, str StringInPath, reqEditors ...RequestEditorFn) (*Issue209Response, error) {
 	rsp, err := c.Issue209(ctx, str, reqEditors...)
 	if err != nil {
@@ -1078,7 +1424,9 @@ func (c *ClientWithResponses) Issue209WithResponse(ctx context.Context, str Stri
 	return ParseIssue209Response(rsp)
 }
 
-// Issue30WithResponse request returning *Issue30Response
+// Issue30WithResponse performs a GET /issues/30/{fallthrough} (the `Issue30` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue30WithResponse(ctx context.Context, pFallthrough string, reqEditors ...RequestEditorFn) (*Issue30Response, error) {
 	rsp, err := c.Issue30(ctx, pFallthrough, reqEditors...)
 	if err != nil {
@@ -1087,7 +1435,12 @@ func (c *ClientWithResponses) Issue30WithResponse(ctx context.Context, pFallthro
 	return ParseIssue30Response(rsp)
 }
 
-// GetIssues375WithResponse request returning *GetIssues375Response
+// GetIssues375WithResponse performs a GET /issues/375 (the `GetIssues375` operationId) request.
+//
+// Enum declaration was generated twice if the enum was in an object
+// which was inside of an array.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetIssues375WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetIssues375Response, error) {
 	rsp, err := c.GetIssues375(ctx, reqEditors...)
 	if err != nil {
@@ -1096,7 +1449,11 @@ func (c *ClientWithResponses) GetIssues375WithResponse(ctx context.Context, reqE
 	return ParseGetIssues375Response(rsp)
 }
 
-// Issue41WithResponse request returning *Issue41Response
+// Issue41WithResponse performs a GET /issues/41/{1param} (the `Issue41` operationId) request.
+//
+// Parameter name starting with number.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue41WithResponse(ctx context.Context, n1param N5StartsWithNumber, reqEditors ...RequestEditorFn) (*Issue41Response, error) {
 	rsp, err := c.Issue41(ctx, n1param, reqEditors...)
 	if err != nil {
@@ -1105,7 +1462,13 @@ func (c *ClientWithResponses) Issue41WithResponse(ctx context.Context, n1param N
 	return ParseIssue41Response(rsp)
 }
 
-// Issue9WithBodyWithResponse request with arbitrary body returning *Issue9Response
+// Issue9WithBodyWithResponse performs a GET /issues/9 (the `Issue9` operationId) request,
+// with any type of body and a specified content type.
+//
+// Client params type incorrectly included for request with body and
+// parameters.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue9WithBodyWithResponse(ctx context.Context, params *Issue9Params, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*Issue9Response, error) {
 	rsp, err := c.Issue9WithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
@@ -1114,6 +1477,11 @@ func (c *ClientWithResponses) Issue9WithBodyWithResponse(ctx context.Context, pa
 	return ParseIssue9Response(rsp)
 }
 
+// Issue9WithResponse performs a GET /issues/9 (the `Issue9` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Client params type incorrectly included for request with body and
+// parameters.
 func (c *ClientWithResponses) Issue9WithResponse(ctx context.Context, params *Issue9Params, body Issue9JSONRequestBody, reqEditors ...RequestEditorFn) (*Issue9Response, error) {
 	rsp, err := c.Issue9(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -1122,7 +1490,11 @@ func (c *ClientWithResponses) Issue9WithResponse(ctx context.Context, params *Is
 	return ParseIssue9Response(rsp)
 }
 
-// Issue975WithResponse request returning *Issue975Response
+// Issue975WithResponse performs a GET /issues/975 (the `Issue975` operationId) request.
+//
+// Deprecated fields should get a proper comment.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) Issue975WithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*Issue975Response, error) {
 	rsp, err := c.Issue975(ctx, reqEditors...)
 	if err != nil {
@@ -1577,78 +1949,99 @@ type EchoRouter interface {
 	TRACE(path string, h echo.HandlerFunc, m ...echo.MiddlewareFunc) *echo.Route
 }
 
-// RegisterHandlers adds each server route to the EchoRouter.
-func RegisterHandlers(router EchoRouter, si ServerInterface) {
-	RegisterHandlersWithBaseURL(router, si, "")
+// RegisterHandlersOptions configures RegisterHandlersWithOptions.
+type RegisterHandlersOptions struct {
+	// BaseURL is prepended to every registered path so the API can be served
+	// under a prefix.
+	BaseURL string
+	// OperationMiddlewares lets the caller attach per-operation middleware at
+	// registration time. The map key is the OpenAPI `operationId` value as it
+	// appears in the spec (the raw, un-normalized form). Operations that have
+	// no entry are registered with no extra middleware. A nil map disables
+	// per-operation middleware entirely.
+	OperationMiddlewares map[string][]echo.MiddlewareFunc
 }
 
-// Registers handlers, and prepends BaseURL to the paths, so that the paths
-// can be served under a prefix.
+// RegisterHandlers adds each server route to the EchoRouter.
+func RegisterHandlers(router EchoRouter, si ServerInterface) {
+	RegisterHandlersWithOptions(router, si, RegisterHandlersOptions{})
+}
+
+// RegisterHandlersWithBaseURL registers handlers and prepends BaseURL to the
+// paths so the API can be served under a prefix.
 func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL string) {
+	RegisterHandlersWithOptions(router, si, RegisterHandlersOptions{BaseURL: baseURL})
+}
+
+// RegisterHandlersWithOptions registers handlers using the supplied options,
+// including any per-operation middleware.
+func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options RegisterHandlersOptions) {
 
 	wrapper := ServerInterfaceWrapper{
 		Handler: si,
 	}
 
-	router.GET(baseURL+"/ensure-everything-is-referenced", wrapper.EnsureEverythingIsReferenced)
-	router.GET(baseURL+"/issues/1051", wrapper.Issue1051)
-	router.GET(baseURL+"/issues/127", wrapper.Issue127)
-	router.GET(baseURL+"/issues/185", wrapper.Issue185)
-	router.GET(baseURL+"/issues/209/$:str", wrapper.Issue209)
-	router.GET(baseURL+"/issues/30/:fallthrough", wrapper.Issue30)
-	router.GET(baseURL+"/issues/375", wrapper.GetIssues375)
-	router.GET(baseURL+"/issues/41/:1param", wrapper.Issue41)
-	router.GET(baseURL+"/issues/9", wrapper.Issue9)
-	router.GET(baseURL+"/issues/975", wrapper.Issue975)
+	router.GET(options.BaseURL+"/ensure-everything-is-referenced", wrapper.EnsureEverythingIsReferenced, options.OperationMiddlewares["ensureEverythingIsReferenced"]...)
+	router.GET(options.BaseURL+"/issues/1051", wrapper.Issue1051, options.OperationMiddlewares["Issue1051"]...)
+	router.GET(options.BaseURL+"/issues/127", wrapper.Issue127, options.OperationMiddlewares["Issue127"]...)
+	router.GET(options.BaseURL+"/issues/185", wrapper.Issue185, options.OperationMiddlewares["Issue185"]...)
+	router.GET(options.BaseURL+"/issues/209/$:str", wrapper.Issue209, options.OperationMiddlewares["Issue209"]...)
+	router.GET(options.BaseURL+"/issues/30/:fallthrough", wrapper.Issue30, options.OperationMiddlewares["Issue30"]...)
+	router.GET(options.BaseURL+"/issues/375", wrapper.GetIssues375, options.OperationMiddlewares["GetIssues375"]...)
+	router.GET(options.BaseURL+"/issues/41/:1param", wrapper.Issue41, options.OperationMiddlewares["Issue41"]...)
+	router.GET(options.BaseURL+"/issues/9", wrapper.Issue9, options.OperationMiddlewares["Issue9"]...)
+	router.GET(options.BaseURL+"/issues/975", wrapper.Issue975, options.OperationMiddlewares["Issue975"]...)
 
 }
 
-// Base64 encoded, gzipped, json marshaled Swagger object
+// Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
+// Stored as a slice of fixed-width chunks rather than one concatenated
+// const string: with thousands of chunks the chained `+` fold is several
+// times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-
-	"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",
-	"VhcdujoNJECWimwgFCn8PwEAAP//WUiKvIcUAAA=",
+	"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",
+	"bCAUKfw/AQAA//8=",
 }
 
-// GetSwagger returns the content of the embedded swagger specification file
-// or error if failed to decode
+// decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
+// after base64-decoding and flate-decompressing the embedded blob.
 func decodeSpec() ([]byte, error) {
-	zipped, err := base64.StdEncoding.DecodeString(strings.Join(swaggerSpec, ""))
+	encoded := strings.Join(swaggerSpec, "")
+	compressed, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
 		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
 	}
-	zr, err := gzip.NewReader(bytes.NewReader(zipped))
-	if err != nil {
-		return nil, fmt.Errorf("error decompressing spec: %w", err)
-	}
+	zr := flate.NewReader(bytes.NewReader(compressed))
 	var buf bytes.Buffer
-	_, err = buf.ReadFrom(zr)
-	if err != nil {
-		return nil, fmt.Errorf("error decompressing spec: %w", err)
+	if _, err := buf.ReadFrom(zr); err != nil {
+		return nil, fmt.Errorf("read flate: %w", err)
+	}
+	if err := zr.Close(); err != nil {
+		return nil, fmt.Errorf("close flate reader: %w", err)
 	}
 
 	return buf.Bytes(), nil
@@ -1656,7 +2049,7 @@ func decodeSpec() ([]byte, error) {
 
 var rawSpec = decodeSpecCached()
 
-// a naive cached of a decoded swagger spec
+// a naive cache of the decoded OpenAPI spec
 func decodeSpecCached() func() ([]byte, error) {
 	data, err := decodeSpec()
 	return func() ([]byte, error) {
@@ -1674,12 +2067,12 @@ func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
 	return res
 }
 
-// GetSwagger returns the Swagger specification corresponding to the generated code
-// in this file. The external references of Swagger specification are resolved.
-// The logic of resolving external references is tightly connected to "import-mapping" feature.
-// Externally referenced files must be embedded in the corresponding golang packages.
-// Urls can be supported but this task was out of the scope.
-func GetSwagger() (swagger *openapi3.T, err error) {
+// GetSpec returns the OpenAPI specification corresponding to the generated
+// code in this file. External references in the spec are resolved through
+// PathToRawSpec; externally-referenced files must be embedded in their
+// corresponding Go packages (via the import-mapping feature). URL-based
+// external refs are not supported.
+func GetSpec() (swagger *openapi3.T, err error) {
 	resolvePath := PathToRawSpec("")
 
 	loader := openapi3.NewLoader()
@@ -1704,4 +2097,23 @@ func GetSwagger() (swagger *openapi3.T, err error) {
 		return
 	}
 	return
+}
+
+// GetSpecJSON returns the raw JSON bytes of the embedded OpenAPI
+// specification: decompressed but not unmarshaled. External references
+// are not resolved here; the bytes are the spec exactly as embedded by
+// codegen. The result is cached at package init time, so repeated calls
+// are cheap.
+func GetSpecJSON() ([]byte, error) {
+	return rawSpec()
+}
+
+// GetSwagger returns the OpenAPI specification corresponding to the
+// generated code in this file.
+//
+// Deprecated: GetSwagger predates kin-openapi renaming openapi3.Swagger
+// to openapi3.T. Use [GetSpec] instead. This wrapper is retained for
+// backwards compatibility.
+func GetSwagger() (*openapi3.T, error) {
+	return GetSpec()
 }

@@ -4,6 +4,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -141,35 +142,35 @@ type UpdateResource3JSONRequestBody UpdateResource3JSONBody
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// get every type optional
+	// GetEveryTypeOptional get every type optional
 	// (GET /every-type-optional)
 	GetEveryTypeOptional(w http.ResponseWriter, r *http.Request)
-	// Get resource via simple path
+	// GetSimple Get resource via simple path
 	// (GET /get-simple)
 	GetSimple(w http.ResponseWriter, r *http.Request)
-	// Getter with referenced parameter and referenced response
+	// GetWithArgs Getter with referenced parameter and referenced response
 	// (GET /get-with-args)
 	GetWithArgs(w http.ResponseWriter, r *http.Request, params GetWithArgsParams)
-	// Getter with referenced parameter and referenced response
+	// GetWithReferences Getter with referenced parameter and referenced response
 	// (GET /get-with-references/{global_argument}/{argument})
 	GetWithReferences(w http.ResponseWriter, r *http.Request, globalArgument int64, argument Argument)
-	// Get an object by ID
+	// GetWithContentType Get an object by ID
 	// (GET /get-with-type/{content_type})
 	GetWithContentType(w http.ResponseWriter, r *http.Request, contentType GetWithContentTypeParamsContentType)
-	// get with reserved keyword
+	// GetReservedKeyword get with reserved keyword
 	// (GET /reserved-keyword)
 	GetReservedKeyword(w http.ResponseWriter, r *http.Request)
-	// Create a resource
+	// CreateResource Create a resource
 	// (POST /resource/{argument})
 	CreateResource(w http.ResponseWriter, r *http.Request, argument Argument)
-	// Create a resource with inline parameter
+	// CreateResource2 Create a resource with inline parameter
 	// (POST /resource2/{inline_argument})
 	CreateResource2(w http.ResponseWriter, r *http.Request, inlineArgument int, params CreateResource2Params)
-	// Update a resource with inline body. The parameter name is a reserved
+	// UpdateResource3 Update a resource with inline body. The parameter name is a reserved
 	// keyword, so make sure that gets prefixed to avoid syntax errors
 	// (PUT /resource3/{fallthrough})
 	UpdateResource3(w http.ResponseWriter, r *http.Request, pFallthrough int)
-	// get response with reference
+	// GetResponseWithReference get response with reference
 	// (GET /response-with-reference)
 	GetResponseWithReference(w http.ResponseWriter, r *http.Request)
 }
@@ -178,62 +179,62 @@ type ServerInterface interface {
 
 type Unimplemented struct{}
 
-// get every type optional
+// GetEveryTypeOptional get every type optional
 // (GET /every-type-optional)
 func (_ Unimplemented) GetEveryTypeOptional(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Get resource via simple path
+// GetSimple Get resource via simple path
 // (GET /get-simple)
 func (_ Unimplemented) GetSimple(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Getter with referenced parameter and referenced response
+// GetWithArgs Getter with referenced parameter and referenced response
 // (GET /get-with-args)
 func (_ Unimplemented) GetWithArgs(w http.ResponseWriter, r *http.Request, params GetWithArgsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Getter with referenced parameter and referenced response
+// GetWithReferences Getter with referenced parameter and referenced response
 // (GET /get-with-references/{global_argument}/{argument})
 func (_ Unimplemented) GetWithReferences(w http.ResponseWriter, r *http.Request, globalArgument int64, argument Argument) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Get an object by ID
+// GetWithContentType Get an object by ID
 // (GET /get-with-type/{content_type})
 func (_ Unimplemented) GetWithContentType(w http.ResponseWriter, r *http.Request, contentType GetWithContentTypeParamsContentType) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// get with reserved keyword
+// GetReservedKeyword get with reserved keyword
 // (GET /reserved-keyword)
 func (_ Unimplemented) GetReservedKeyword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Create a resource
+// CreateResource Create a resource
 // (POST /resource/{argument})
 func (_ Unimplemented) CreateResource(w http.ResponseWriter, r *http.Request, argument Argument) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Create a resource with inline parameter
+// CreateResource2 Create a resource with inline parameter
 // (POST /resource2/{inline_argument})
 func (_ Unimplemented) CreateResource2(w http.ResponseWriter, r *http.Request, inlineArgument int, params CreateResource2Params) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Update a resource with inline body. The parameter name is a reserved
+// UpdateResource3 Update a resource with inline body. The parameter name is a reserved
 // keyword, so make sure that gets prefixed to avoid syntax errors
 // (PUT /resource3/{fallthrough})
 func (_ Unimplemented) UpdateResource3(w http.ResponseWriter, r *http.Request, pFallthrough int) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// get response with reference
+// GetResponseWithReference get response with reference
 // (GET /response-with-reference)
 func (_ Unimplemented) GetResponseWithReference(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -280,6 +281,7 @@ func (siw *ServerInterfaceWrapper) GetSimple(w http.ResponseWriter, r *http.Requ
 func (siw *ServerInterfaceWrapper) GetWithArgs(w http.ResponseWriter, r *http.Request) {
 
 	var err error
+	_ = err
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params GetWithArgsParams
@@ -288,22 +290,25 @@ func (siw *ServerInterfaceWrapper) GetWithArgs(w http.ResponseWriter, r *http.Re
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "optional_argument", r.URL.Query(), &params.OptionalArgument, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
 	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "optional_argument", Err: err})
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "optional_argument"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "optional_argument", Err: err})
+		}
 		return
 	}
 
 	// ------------- Required query parameter "required_argument" -------------
 
-	if paramValue := r.URL.Query().Get("required_argument"); paramValue != "" {
-
-	} else {
-		siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "required_argument"})
-		return
-	}
-
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "required_argument", r.URL.Query(), &params.RequiredArgument, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
 	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "required_argument", Err: err})
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "required_argument"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "required_argument", Err: err})
+		}
 		return
 	}
 
@@ -343,6 +348,7 @@ func (siw *ServerInterfaceWrapper) GetWithArgs(w http.ResponseWriter, r *http.Re
 func (siw *ServerInterfaceWrapper) GetWithReferences(w http.ResponseWriter, r *http.Request) {
 
 	var err error
+	_ = err
 
 	// ------------- Path parameter "global_argument" -------------
 	var globalArgument int64
@@ -377,6 +383,7 @@ func (siw *ServerInterfaceWrapper) GetWithReferences(w http.ResponseWriter, r *h
 func (siw *ServerInterfaceWrapper) GetWithContentType(w http.ResponseWriter, r *http.Request) {
 
 	var err error
+	_ = err
 
 	// ------------- Path parameter "content_type" -------------
 	var contentType GetWithContentTypeParamsContentType
@@ -416,6 +423,7 @@ func (siw *ServerInterfaceWrapper) GetReservedKeyword(w http.ResponseWriter, r *
 func (siw *ServerInterfaceWrapper) CreateResource(w http.ResponseWriter, r *http.Request) {
 
 	var err error
+	_ = err
 
 	// ------------- Path parameter "argument" -------------
 	var argument Argument
@@ -441,6 +449,7 @@ func (siw *ServerInterfaceWrapper) CreateResource(w http.ResponseWriter, r *http
 func (siw *ServerInterfaceWrapper) CreateResource2(w http.ResponseWriter, r *http.Request) {
 
 	var err error
+	_ = err
 
 	// ------------- Path parameter "inline_argument" -------------
 	var inlineArgument int
@@ -458,7 +467,12 @@ func (siw *ServerInterfaceWrapper) CreateResource2(w http.ResponseWriter, r *htt
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "inline_query_argument", r.URL.Query(), &params.InlineQueryArgument, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
 	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "inline_query_argument", Err: err})
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "inline_query_argument"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "inline_query_argument", Err: err})
+		}
 		return
 	}
 
@@ -477,6 +491,7 @@ func (siw *ServerInterfaceWrapper) CreateResource2(w http.ResponseWriter, r *htt
 func (siw *ServerInterfaceWrapper) UpdateResource3(w http.ResponseWriter, r *http.Request) {
 
 	var err error
+	_ = err
 
 	// ------------- Path parameter "fallthrough" -------------
 	var pFallthrough int
